@@ -226,51 +226,54 @@ def _reset_plan_edit(plan: dict):
 # ---------------------------------------------------------------- 侧边栏
 with st.sidebar:
     st.title("⚙️ 控制面板")
-    _mode_opts = list(llm.MODE_LABELS.values())
-    _mode_idx = 0  # 默认模拟 AI（零联网）
-    if _default_api_key():  # 部署版已内置演示 Key → 默认云端 GLM，访客开箱即用
-        for _i, _lbl in enumerate(_mode_opts):
-            if "云端" in _lbl:
-                _mode_idx = _i
-                break
-    st.selectbox("AI 引擎", _mode_opts, key="llm_mode", index=_mode_idx)
-    st.session_state.setdefault("provider", "zhipu")
+    # 引擎/服务商/Key/模拟参数统一收进折叠区：部署版默认内置 Key + 云端引擎，
+    # 访客开箱即用、无需理解引擎细节；本地未配 Key 时自动展开便于配置。
+    with st.expander("⚙️ AI 引擎与模拟参数（高级）", expanded=not _default_api_key()):
+        _mode_opts = list(llm.MODE_LABELS.values())
+        _mode_idx = 0  # 默认模拟 AI（零联网）
+        if _default_api_key():  # 部署版已内置演示 Key → 默认云端 GLM，访客开箱即用
+            for _i, _lbl in enumerate(_mode_opts):
+                if "云端" in _lbl:
+                    _mode_idx = _i
+                    break
+        st.selectbox("AI 引擎", _mode_opts, key="llm_mode", index=_mode_idx)
+        st.session_state.setdefault("provider", "zhipu")
 
-    def _on_provider_change():
-        rec = llm.PROVIDERS[st.session_state.provider]["推荐模型"]
-        st.session_state.model_name = ("glm-4-flash" if st.session_state.provider == "zhipu"
-                                       else (rec[0] if rec else ""))
+        def _on_provider_change():
+            rec = llm.PROVIDERS[st.session_state.provider]["推荐模型"]
+            st.session_state.model_name = ("glm-4-flash" if st.session_state.provider == "zhipu"
+                                           else (rec[0] if rec else ""))
 
-    if _llm_mode() == llm.MODE_API:
-        st.selectbox("云端服务商", options=list(llm.PROVIDERS.keys()),
-                     format_func=lambda k: llm.PROVIDERS[k]["名称"],
-                     key="provider", on_change=_on_provider_change)
-        prov = llm.PROVIDERS[st.session_state.provider]
-        st.caption(prov["说明"])
-        st.text_input("模型名称", key="model_name")
-        if prov["推荐模型"]:
-            st.caption("可选：" + "、".join(prov["推荐模型"]))
-        if st.session_state.provider == "custom":
-            st.text_input("接口地址（OpenAI 兼容，如 https://xxx/v1）", key="custom_url",
-                          placeholder="https://api.example.com/v1")
-        st.text_input("API Key", type="password", key="api_key",
-                      help="仅保存在本页内存中，关闭页面即消失")
-        if _default_api_key():
-            st.caption("✅ 已内置演示用 Key，可直接体验云端 AI；也可替换为你自己的 Key")
-        if st.button("🔗 测试云端连接", key="btn_test_api"):
-            with st.spinner("正在测试连接…"):
-                st.session_state["api_test_result"] = llm.test_api_connection(
-                    st.session_state.model_name, st.session_state.get("api_key", ""),
-                    base_url=_llm_base_url())
-    else:
-        st.text_input("模型名称（Ollama 填本地模型，如 qwen2.5:7b-instruct）", key="model_name")
-    if "api_test_result" in st.session_state:
-        msg = st.session_state.pop("api_test_result")
-        (st.success if msg.startswith("连接成功") else st.error)(msg)
-    st.checkbox("每次推流随机模拟（结果不重复）", value=True, key="sim_random")
-    st.slider("模拟推流批次数", 4, 20, 10, key="n_batches")
-    st.slider("固定随机种子（关闭随机模式时生效）", 0, 9999, 42, key="sim_seed",
-              disabled=st.session_state.get("sim_random", True))
+        if _llm_mode() == llm.MODE_API:
+            st.selectbox("云端服务商", options=list(llm.PROVIDERS.keys()),
+                         format_func=lambda k: llm.PROVIDERS[k]["名称"],
+                         key="provider", on_change=_on_provider_change)
+            prov = llm.PROVIDERS[st.session_state.provider]
+            st.caption(prov["说明"])
+            st.text_input("模型名称", key="model_name")
+            if prov["推荐模型"]:
+                st.caption("可选：" + "、".join(prov["推荐模型"]))
+            if st.session_state.provider == "custom":
+                st.text_input("接口地址（OpenAI 兼容，如 https://xxx/v1）", key="custom_url",
+                              placeholder="https://api.example.com/v1")
+            st.text_input("API Key", type="password", key="api_key",
+                          help="仅保存在本页内存中，关闭页面即消失")
+            if _default_api_key():
+                st.caption("✅ 已内置演示用 Key，可直接体验云端 AI；也可切换模拟 AI 或替换 Key")
+            if st.button("🔗 测试云端连接", key="btn_test_api"):
+                with st.spinner("正在测试连接…"):
+                    st.session_state["api_test_result"] = llm.test_api_connection(
+                        st.session_state.model_name, st.session_state.get("api_key", ""),
+                        base_url=_llm_base_url())
+        else:
+            st.text_input("模型名称（Ollama 填本地模型，如 qwen2.5:7b-instruct）", key="model_name")
+        if "api_test_result" in st.session_state:
+            msg = st.session_state.pop("api_test_result")
+            (st.success if msg.startswith("连接成功") else st.error)(msg)
+        st.checkbox("每次推流随机模拟（结果不重复）", value=True, key="sim_random")
+        st.slider("模拟推流批次数", 4, 20, 10, key="n_batches")
+        st.slider("固定随机种子（关闭随机模式时生效）", 0, 9999, 42, key="sim_seed",
+                  disabled=st.session_state.get("sim_random", True))
     if st.button("🔄 重置全部流程"):
         st.session_state.clear()
         st.rerun()

@@ -6,7 +6,9 @@
 
 ## 🌐 在线体验
 
-**https://YOUR-USERNAME-activity-push-agent.streamlit.app** ← 部署后替换为实际链接
+**https://activity-push-agent-4mtvkbzdxrfe29d2jbaoxb.streamlit.app**
+
+> 注：链接不公开、页面已注入 noindex 禁止搜索引擎收录，仅供简历/面试定向分享。
 
 - 打开即用：默认引擎为云端 AI（内置演示用免费 Key），也可在侧栏切换为离线的模拟 AI
 - 内置两套 1000 人合成示例数据（电商通用 + 茶饮外卖），无需上传即可完整走通全流程
