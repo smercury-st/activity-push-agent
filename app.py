@@ -292,10 +292,10 @@ with st.sidebar:
             st.caption("暂无真实 LLM 调用记录（模拟 AI 模式不联网）。")
     with st.expander("🔒 数据与访问安全说明"):
         st.markdown(
-            "- 本地运行仅监听本机（127.0.0.1）；云端部署版链接不公开，且页面注入 noindex 标记，搜索引擎不会收录\n"
+            "- 页面注入 noindex 标记禁止搜索引擎收录，部署链接不公开、定向分享访问\n"
             "- 圈选是**本地集合运算**，不上传任何用户数据\n"
             "- 仅“云端”引擎联网：发送活动文本、字段名/前3行示例、④的汇总统计指标（均不含用户ID与明细）\n"
-            "- 课堂演示采用概率模拟（不发生真实推送）；生产环境对接真实投放平台并实时回收数据")
+            "- 演示环境的推流为概率模拟（不发生真实推送）；生产部署对接真实投放平台并实时回收数据")
 
 _hero_steps = ["方案与数据", "圈选名单", "推流模拟", "效果分析"]
 _hero_flags = [bool(st.session_state.get("plan_confirmed")),
@@ -1005,7 +1005,7 @@ st.markdown('<div class="sec-head"><span class="sec-num">03</span>'
 with st.container(border=True):
     if "selection" not in st.session_state or st.session_state.selection["入选人数"] == 0:
         st.info("请先完成 ①②。生产环境中本环节对接真实投放平台，人群包上线后"
-                "实时回收触达/点击/转化；课堂演示采用概率模拟（响应倾向=命中规则比例），"
+                "实时回收触达/点击/转化；当前演示采用概率模拟（响应倾向=命中规则比例），"
                 "并同步构造同规模随机对照组用于效果对比。")
     else:
         sel = st.session_state.selection
