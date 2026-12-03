@@ -4,6 +4,8 @@
 > **AI 出方案、人做确认、机器执行、数据闭环**。
 > 在线可运行 · 多引擎 LLM · 端到端测试覆盖
 
+📄 **产品需求文档（PRD）**：[docs/PRD.md](docs/PRD.md) —— 产品定位、用户场景、功能需求、关键指标与路线图
+
 ## 🌐 在线体验
 
 **https://activity-push-agent-4mtvkbzdxrfe29d2jbaoxb.streamlit.app**
