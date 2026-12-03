@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.log
+.mimosa/
+.streamlit/secrets.toml
+.DS_Store
