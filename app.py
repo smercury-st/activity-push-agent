@@ -170,9 +170,10 @@ for k, v in {"model_name": "glm-4-flash", "plan_confirmed": False, "data_ok": Fa
 
 def _default_api_key():
     """平台 Secrets（云端部署）/ 本地 .streamlit/secrets.toml 中预置的演示 Key。
-    仅注入本页内存并以密码框掩码显示，访客读不到明文，可随时替换为自己的 Key。"""
+    仅在服务端解析，绝不写入任何页面控件（控件状态会回传访客浏览器）。
+    strip() 防御 Secrets 粘贴时混入的首尾空格/换行导致的鉴权失败。"""
     try:
-        return st.secrets.get("DEFAULT_API_KEY", "")
+        return (st.secrets.get("DEFAULT_API_KEY", "") or "").strip()
     except Exception:
         return ""  # 未配置 Secrets（本地默认状态）
 
