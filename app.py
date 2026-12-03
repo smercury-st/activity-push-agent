@@ -733,18 +733,21 @@ with st.container(border=True):
                                     type=["csv", "xlsx"], key="file_uploader")
     with c2:
         st.caption("已打标数据=数据平台导出（列名=标签名）；原始数据=行为明细。")
-        t1, t2, t3 = st.columns(3)
-        t1.download_button("📥 下载模板", gen_data.labeled_template_bytes(),
+        st.download_button("📥 下载模板", gen_data.labeled_template_bytes(),
                            file_name="用户标签数据上传模板.xlsx",
                            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                            width="stretch")
-        t2.button("⚡ 已打标示例", key="btn_load_labeled", width="stretch")
-        t3.button("🧪 原始数据示例", key="btn_load_raw", width="stretch")
+        st.button("⚡ 已打标示例", key="btn_load_labeled", width="stretch",
+                  help="载入内置电商侧 1000 人已打标示例（无需上传文件）")
+        st.button("🧪 原始数据示例", key="btn_load_raw", width="stretch",
+                  help="载入内置 500 条原始行为数据（演示 AI 打标兜底）")
     if uploaded is not None:
-        st.info(f"已选择文件：{uploaded.name}")
-    if st.button("📥 导入数据（上传文件）", key="btn_start", type="primary",
-                 disabled=uploaded is None):
-        _process(data_utils.load_upload(uploaded), source_name=uploaded.name)
+        # 上传即自动导入（按文件名+大小判重，避免每次交互重复执行）；无需额外按钮
+        _upl_sig = (uploaded.name, getattr(uploaded, "size", 0))
+        if st.session_state.get("_upl_sig") != _upl_sig:
+            st.session_state["_upl_sig"] = _upl_sig
+            with st.spinner("正在导入数据…"):
+                _process(data_utils.load_upload(uploaded), source_name=uploaded.name)
     if st.session_state.get("btn_load_labeled") and not st.session_state.get("data_ok"):
         _process(pd.read_csv(LABELED_SAMPLE, encoding="utf-8-sig"),
                  source_name=LABELED_SAMPLE.name)
@@ -823,6 +826,8 @@ with st.container(border=True):
         _render_groups_editor()
         _render_excl_editor()
 
+        if not st.session_state.get("data_ok"):
+            st.caption("💡 尚未导入用户数据：可先确认方案，再在 ① 上方导入数据（或点示例按钮）。")
         if st.button("✔️ 确认方案（计算预估触达人数）", key="btn_confirm_plan", type="primary"):
             pe = st.session_state.plan_edit
             errs, ok_groups, ok_excl = [], [], []
@@ -860,7 +865,11 @@ with st.container(border=True):
                 st.session_state.plan_confirmed = True
                 st.session_state.force_plan = False
                 _clear_selection()
-                st.success("方案已确认，② 区块正在计算预估触达人数。")
+                if st.session_state.get("data_ok"):
+                    st.success("✅ 方案已确认。预估触达人数已在本页下方「02 圈选结果与名单」区块计算完成。")
+                else:
+                    st.warning("✅ 方案已确认。**你还未导入用户数据**——请在 ① 上方导入数据（或点示例按钮），"
+                               "导入后「02 圈选结果与名单」区块才会计算预估触达人数。")
 
 # ================================================================ 区块 ②
 st.markdown('<div class="sec-head"><span class="sec-num">02</span>'
