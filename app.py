@@ -177,7 +177,11 @@ def _default_api_key():
         return ""  # 未配置 Secrets（本地默认状态）
 
 
-st.session_state.setdefault("api_key", _default_api_key())
+def _effective_api_key():
+    """实际生效的云端 Key：访客自填优先，否则用平台 Secrets 的内置演示 Key。
+    安全要点：内置 Key 仅在服务端解析，绝不写入任何页面控件——
+    Streamlit 控件状态会回传访客浏览器，掩码显示防不住抓包。"""
+    return (st.session_state.get("api_key_custom") or "").strip() or _default_api_key()
 
 
 def _llm_mode():
@@ -256,14 +260,16 @@ with st.sidebar:
             if st.session_state.provider == "custom":
                 st.text_input("接口地址（OpenAI 兼容，如 https://xxx/v1）", key="custom_url",
                               placeholder="https://api.example.com/v1")
-            st.text_input("API Key", type="password", key="api_key",
-                          help="仅保存在本页内存中，关闭页面即消失")
+            st.text_input("使用自己的 API Key（可选）", type="password", key="api_key_custom",
+                          help="仅保存在本页内存中，关闭页面即消失；留空则使用系统内置演示 Key")
             if _default_api_key():
-                st.caption("✅ 已内置演示用 Key，可直接体验云端 AI；也可切换模拟 AI 或替换 Key")
+                st.caption("✅ 已内置演示 Key（服务端保密，访客不可见），可直接体验；也可在上方填入自己的 Key 替换")
+            else:
+                st.caption("未配置内置 Key：请填入你的 API Key 才能使用云端 AI")
             if st.button("🔗 测试云端连接", key="btn_test_api"):
                 with st.spinner("正在测试连接…"):
                     st.session_state["api_test_result"] = llm.test_api_connection(
-                        st.session_state.model_name, st.session_state.get("api_key", ""),
+                        st.session_state.model_name, _effective_api_key(),
                         base_url=_llm_base_url())
         else:
             st.text_input("模型名称（Ollama 填本地模型，如 qwen2.5:7b-instruct）", key="model_name")
@@ -694,7 +700,7 @@ def _run_tagging_fallback():
         support = llm.check_tag_support(
             need, data_utils.informative_columns(processed), mode=_llm_mode(),
             model=st.session_state.model_name,
-            api_key=st.session_state.get("api_key", ""),
+            api_key=_effective_api_key(),
             table_summary=llm.build_table_summary(processed),
             base_url=_llm_base_url(),
             prompt_override=st.session_state.get("prompt_tagsup", ""))
@@ -785,7 +791,7 @@ with st.container(border=True):
                 st.session_state.input_goal, st.session_state.input_desc,
                 int(st.session_state.target_count), mode=_llm_mode(),
                 model=st.session_state.model_name,
-                api_key=st.session_state.get("api_key", ""),
+                api_key=_effective_api_key(),
                 base_url=_llm_base_url(), n_users=n_users,
                 prompt_override=override, data_tags=_data_tags,
                 df=(st.session_state.get("df") if st.session_state.get("df") is not None
@@ -947,7 +953,7 @@ with st.container(border=True):
                     new_plan = llm.revise_plan(
                         st.session_state.plan, target, sel["入选人数"], sel["规则命中"],
                         mode=_llm_mode(), model=st.session_state.model_name,
-                        api_key=st.session_state.get("api_key", ""),
+                        api_key=_effective_api_key(),
                         base_url=_llm_base_url(), n_users=len(df), leak_note=leak_note,
                         prompt_override=st.session_state.get("prompt_revise", ""),
                         df=df)
@@ -1137,7 +1143,7 @@ with st.container(border=True):
                         st.session_state["leak_analysis"] = llm.analyze_leak(
                             leaks, st.session_state.plan, mode=_llm_mode(),
                             model=st.session_state.model_name,
-                            api_key=st.session_state.get("api_key", ""),
+                            api_key=_effective_api_key(),
                             base_url=_llm_base_url(),
                             prompt_override=st.session_state.get("prompt_leak", ""))
 
@@ -1232,7 +1238,7 @@ with st.container(border=True):
                 st.session_state["report_cache"] = llm.generate_report_text(
                     summary, cmp_, rule_perf, hitcount, suggestions, plan,
                     mode=_llm_mode(), model=st.session_state.model_name,
-                    api_key=st.session_state.get("api_key", ""),
+                    api_key=_effective_api_key(),
                     base_url=_llm_base_url(), leak_text=leak_text,
                     prompt_override=st.session_state.get("prompt_report", ""))
             st.session_state["report_key"] = rkey
